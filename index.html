@@ -793,7 +793,7 @@ ts-fsrs/dist/index.mjs:
 </script>
 <script>
 (function(){'use strict';
-var FP_VER='1.9.0',FP_BUILD=1900;
+var FP_VER='1.9.1',FP_BUILD=1901;
 var L=window.FSRSLIB,Rating=L.Rating,State=L.State;
 var PLP=false,FADE=14,GATE=0.8,LEARN_AHEAD=20*60000,IDLE=30000,CHUNK=250;
 var DATA,S,EVC=[[]],evSeq=0,dirty={},F;
@@ -2034,7 +2034,7 @@ async function attachAudios(list){var ids=allIds(),files=DATA.audios.filter(func
  KATA.forEach(function(k){[k.id,k.w,k.rom,baseName(k.file||'')].forEach(function(x){if(x)kf[fkey(x)]=1})});
  for(var e of list){var nm=String(e.name).split('/').pop(),b=baseName(nm),m=files.find(function(a){return fkey(a.file)===fkey(nm)}),key=m?fkey(m.file):(ids[b]||kf[b])?fkey(nm):null;
   if(!key){miss.push(nm);continue}var blob=await e.get(),ext=(nm.match(/\.([A-Za-z0-9]+)$/)||[])[1];if(!blob.type&&ext)blob=new Blob([blob],{type:MIME[ext.toLowerCase()]||'audio/mpeg'});await ADB.put(key,blob);n++}
- await refreshAF();return{n:n,miss:miss}}
+ await refreshAF();if(n)syncSoon();return{n:n,miss:miss}}
 async function commitImport(r){var msg=[];
  r.packs.forEach(function(p){commitPack(p)});if(r.packs.length)msg.push(r.packs.reduce(function(a,p){return a.concat(p.pack.lessons.map(function(l){return l.id}))},[]).join(', '));
  if(r.kata){await commitKata(r.kata);msg.push(r.kata.length+' palavras de katakana')}
@@ -2100,19 +2100,40 @@ async function syncNow(why){var c=SY.cfg;if(!c.rt||SY.busy||!S)return;SY.busy=tr
   if(!rem||sig(out)!==sig(rem))await gWrite(f,out);
   SY.at=Date.now();c.last=SY.at;sySave();SY.msg='Sincronizado às '+new Date(SY.at).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.'}
  catch(e){SY.err=(e&&e.message)||String(e);SY.msg=''}
- SY.busy=false;redrawSync()}
+ SY.busy=false;redrawSync();if(!SY.err)setTimeout(audSync,300)}
 function syncSoon(){if(!SY.cfg.rt||SY.cfg.auto===false)return;clearTimeout(SY.soon);SY.soon=setTimeout(function(){syncNow('auto')},25000)}
 function syncBoot(){syLoad();if(!SY.cfg.dev){}if(SY.cfg.rt&&SY.cfg.auto!==false)setTimeout(function(){syncNow('abrir')},800);clearInterval(SY.timer);SY.timer=setInterval(function(){if(SY.cfg.rt&&SY.cfg.auto!==false&&document.visibilityState==='visible')syncNow('ciclo')},300000);
  document.addEventListener('visibilitychange',function(){if(document.visibilityState==='hidden'&&SY.cfg.rt&&SY.cfg.auto!==false)syncNow('saida')})}
 function redrawSync(){if(V.tab==='cfg')redraw()}
-function syncCard(){var c=SY.cfg,card=h('div',{class:'card sync'},h('h2',null,'Sincronização'),h('p',{class:'sub'},'Seu progresso vai para o arquivo FluentPlus-sync.json no seu Google Drive; o app só enxerga esse arquivo. Áudios não sincronizam: importe o mesmo .zip em cada aparelho.'));
+function syncCard(){var c=SY.cfg,card=h('div',{class:'card sync'},h('h2',null,'Sincronização'),h('p',{class:'sub'},'Seu progresso vai para o arquivo FluentPlus-sync.json no seu Google Drive; o app só enxerga esse arquivo. Os áudios importados também sincronizam entre os aparelhos (pode levar alguns minutos na primeira vez).'));
  if(c.rt){card.append(h('div',{class:'row'},h('span',{class:'chip ok'},'Conectado'),h('span',{class:'small mut'},SY.msg||(c.last?'Último sync às '+new Date(c.last).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.':'Ainda não sincronizado.'))),
   h('div',{class:'row',style:'margin-top:12px;flex-wrap:wrap'},h('button',{class:'btn',disabled:SY.busy,onclick:function(){syncNow('manual')}},SY.busy?'Sincronizando…':'Sincronizar agora'),h('label',{class:'small',style:'display:flex;gap:6px;align-items:center'},h('input',{type:'checkbox',checked:c.auto!==false,onchange:function(e){c.auto=e.target.checked;sySave()}}),'Sincronizar automaticamente'),h('button',{class:'btn sm ghost',onclick:function(){c.rt=null;SY.tok=null;sySave();SY.msg='';redraw()}},'Desconectar')))}
  else if(SY.flow){card.append(h('p',{class:'small'},'1. Abra o link abaixo e entre com a sua conta Google.'),h('p',null,h('a',{href:SY.flow.url,target:'_blank',rel:'noopener',onclick:function(e){if(window.fpNative&&window.fpNative.open){e.preventDefault();window.fpNative.open(SY.flow.url)}}},SY.flow.url)),h('p',{class:'small'},'2. Digite este código:'),h('div',{class:'sycode'},SY.flow.code),h('p',{class:'small mut'},'Esperando a autorização…'),h('button',{class:'btn sm ghost',onclick:function(){SY.flow.stop=true;SY.flow=null;redraw()}},'Cancelar'))}
  else{var cid=h('input',{class:'inp',placeholder:'Client ID',value:c.cid||'','aria-label':'Client ID'}),cs=h('input',{class:'inp',placeholder:'Client secret',type:'password',value:c.secret||'','aria-label':'Client secret'});
   card.append(h('div',{class:'syform'},cid,cs),h('div',{class:'row',style:'margin-top:12px'},h('button',{class:'btn',onclick:async function(){c.cid=cid.value.trim();c.secret=cs.value.trim();sySave();SY.err='';try{await syStart()}catch(e){SY.err=e.message}redraw()}},'Entrar com Google')),h('p',{class:'small mut',style:'margin:8px 0 0'},'Crie as credenciais uma vez (guia no README) e use as mesmas em todos os aparelhos.'))}
- if(SY.err)card.append(h('p',{class:'small',style:'color:var(--bad,#c0392b);margin:8px 0 0'},SY.err));return card}
-window.__sync={mergePayload:mergePayload,mergeS:mergeS,mergeEv:mergeEv,syncNow:syncNow,sig:sig,SY:SY,syStart:syStart,hash:hash};
+ if(c.rt&&SY.amsg)card.append(h('p',{class:'small mut',style:'margin:8px 0 0'},SY.amsg));if(SY.err)card.append(h('p',{class:'small',style:'color:var(--bad,#c0392b);margin:8px 0 0'},SY.err));return card}
+/* --- áudios: um arquivo de texto por áudio (tipo + base64) na mesma conta do Drive --- */
+var AUDP='fpa~';
+async function gList(){var E=syEP(),out=[],tok='';do{var r=await gcall(E.api+'/drive/v3/files?spaces=drive&pageSize=1000&fields='+enc('nextPageToken,files(id,name)')+'&q='+enc("trashed=false")+(tok?'&pageToken='+enc(tok):'')),j=await r.json();(j.files||[]).forEach(function(f){if(String(f.name).indexOf(AUDP)===0)out.push(f)});tok=j.nextPageToken||''}while(tok);return out}
+async function gUp(name,txt){var E=syEP(),B='fpb'+Math.random().toString(36).slice(2),body='--'+B+'\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n'+JSON.stringify({name:name,description:'audio do Fluent+ (nao apague)'})+'\r\n--'+B+'\r\nContent-Type: text/plain\r\n\r\n'+txt+'\r\n--'+B+'--';
+ await gcall(E.up+'/upload/drive/v3/files?uploadType=multipart&fields=id',{method:'POST',headers:{'Content-Type':'multipart/related; boundary='+B},body:body})}
+async function apool(items,n,fn){var i=0;await Promise.all(Array.from({length:Math.min(n,items.length)},async function(){while(i<items.length){var x=items[i++];await fn(x)}}))}
+async function audSync(){
+ if(SY.aud||!SY.cfg.rt)return;SY.aud=true;
+ try{
+  var lk=(await ADB.keys()).filter(function(k){return String(k).indexOf('__')!==0}),have={};lk.forEach(function(k){have[k]=1});
+  var rm=(await gList()).filter(function(f){return f.name.slice(AUDP.length).indexOf('__')!==0}),rn={};rm.forEach(function(f){rn[f.name.slice(AUDP.length)]=1});
+  var up=lk.filter(function(k){return!rn[k]}),dn=rm.filter(function(f){return!have[f.name.slice(AUDP.length)]}),done=0,tot=up.length+dn.length;
+  if(!tot)SY.amsg=lk.length?'Áudios em dia ('+lk.length+').':'';
+  else{
+   var tick=function(){SY.amsg='Áudios: '+(++done)+' de '+tot;redrawSync()};
+   await apool(up,4,async function(k){var b=await ADB.get(k);if(!b)return;var u8=new Uint8Array(await b.arrayBuffer());await gUp(AUDP+k,(b.type||'audio/mpeg')+'\n'+b64(u8));tick()});
+   await apool(dn,4,async function(f){var r=await gcall(syEP().api+'/drive/v3/files/'+f.id+'?alt=media'),t=await r.text(),i=t.indexOf('\n');await ADB.put(f.name.slice(AUDP.length),new Blob([unb64(t.slice(i+1))],{type:t.slice(0,i)||'audio/mpeg'}));tick()});
+   if(dn.length)await refreshAF();
+   SY.amsg='Áudios sincronizados: '+up.length+' enviados, '+dn.length+' recebidos.'}
+ }catch(e){SY.amsg='Áudios: '+((e&&e.message)||e)}
+ SY.aud=false;redrawSync()}
+window.__sync={audSync:audSync,mergePayload:mergePayload,mergeS:mergeS,mergeEv:mergeEv,syncNow:syncNow,sig:sig,SY:SY,syStart:syStart,hash:hash};
 /* v1.9 atualização automática: o app baixa o pacote web novo, guarda e o aplica na próxima abertura */
 var UP={url:'https://raw.githubusercontent.com/akdesigner2025/fluentplus-updates/main/',msg:'',busy:false,ready:null,timer:null};
 function lsGet(k){try{return localStorage.getItem(k)}catch(e){return null}}
