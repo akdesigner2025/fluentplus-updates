@@ -1199,7 +1199,7 @@ ts-fsrs/dist/index.mjs:
 </script>
 <script>
 (function(){'use strict';
-var FP_VER='1.12.1',FP_BUILD=2201;
+var FP_VER='1.12.3',FP_BUILD=2203;
 var L=window.FSRSLIB,Rating=L.Rating,State=L.State;
 var PLP=false,FADE=14,GATE=0.8,LEARN_AHEAD=20*60000,IDLE=30000,CHUNK=250;
 var DATA,S,EVC=[[]],evSeq=0,dirty={},F;
@@ -2488,9 +2488,13 @@ async function prepareImport(f){var items=[],auds=[],errs=[],warns=[],buf=await 
   if(!items.length&&!auds.length)throw Error('O .zip não tem planilha (.xlsx) nem arquivos de áudio.')}
  else items.push({file:f.name,sheets:await readXlsx(buf)});
  var packs=[],kata=null,cs={};
+ var sv={w:DATA.words,k:DATA.kanji,p:DATA.particles};
+ items.sort(function(x,y){var m=function(n){var r=/N[1-5]-\d{3}/.exec(n);return r?r[0]:'~'+n};return cmpL(m(x.file),m(y.file))});
+ try{
  items.forEach(function(it){var keys=Object.keys(it.sheets).map(nz),pre=items.length>1?it.file+' · ':'',hasK=keys.indexOf('katakana')>=0,hasA=keys.indexOf('aulas')>=0;
-  if(hasA||!hasK){var r=buildPack(it.sheets,it.file);r.errors.forEach(function(e){errs.push({s:pre+e.s,r:e.r,m:e.m})});r.warnings.forEach(function(e){warns.push({s:pre+e.s,r:e.r,m:e.m})});if(!r.errors.length){packs.push(r);Object.keys(r.counts).forEach(function(k){cs[k]=(cs[k]||0)+r.counts[k]})}}
+  if(hasA||!hasK){var r=buildPack(it.sheets,it.file);r.errors.forEach(function(e){errs.push({s:pre+e.s,r:e.r,m:e.m})});r.warnings.forEach(function(e){warns.push({s:pre+e.s,r:e.r,m:e.m})});if(!r.errors.length){packs.push(r);DATA.words=DATA.words.concat(r.pack.words);DATA.kanji=DATA.kanji.concat(r.pack.kanji);DATA.particles=DATA.particles.concat(r.pack.particles);Object.keys(r.counts).forEach(function(k){cs[k]=(cs[k]||0)+r.counts[k]})}}
   if(hasK){var k=parseKata(it.sheets);k.errors.forEach(function(e){errs.push({s:pre+e.s,r:e.r,m:e.m})});k.warnings.forEach(function(e){warns.push({s:pre+e.s,r:e.r,m:e.m})});if(!k.errors.length){kata=(kata||[]).concat(k.list);cs.katakana=(cs.katakana||0)+k.list.length}}});
+ }finally{DATA.words=sv.w;DATA.kanji=sv.k;DATA.particles=sv.p}
  if(auds.length)cs['arquivos de áudio']=auds.length;
  return{name:f.name,errors:errs,warnings:warns,counts:cs,packs:packs,kata:kata,auds:auds}}
 async function attachAudios(list){var ids=allIds(),files=DATA.audios.filter(function(a){return a.file}),kf={},n=0,miss=[];
@@ -2643,7 +2647,7 @@ async function updCheck(manual){
    var hs=await sha256(html);if(hs&&v.sha256&&hs!==v.sha256)throw new Error('pacote corrompido');
    await UPDB.put({build:v.build,ver:v.ver,html:html,at:Date.now()});
    UP.ready={build:v.build,ver:v.ver};UP.msg='Versão '+v.ver+' baixada.'+(manual?' Aplicando…':' Reinicie para aplicar.');if(manual){redrawSync();setTimeout(updNow,900)}}
- }catch(e){UP.msg='Não consegui verificar: '+(e&&e.message||e)}
+ }catch(e){errLog(e&&e.message||e,e&&e.stack);UP.msg='Não consegui verificar: '+(e&&e.message||e)}
  UP.busy=false;if(UP.ready)upBanner();redrawSync()}
 async function updNow(){try{await Store.flush()}catch(e){}location.reload()}
 function upBanner(){if(!UP.ready||document.getElementById('updbar'))return;
@@ -2653,8 +2657,15 @@ function updCard(){var c=upCfg(),card=h('div',{class:'card sync'},h('h2',null,'A
  h('dl',{class:'kv'},h('dt',null,'Versão'),h('dd',null,'v'+FP_VER+(window.__FP_OV?' (atualizada)':'')),h('dt',null,'Última checagem'),h('dd',null,c.last?new Date(c.last).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'ainda não')));
  card.append(h('div',{class:'row',style:'margin-top:12px;flex-wrap:wrap'},UP.ready?h('button',{class:'btn',onclick:updNow},'Atualizar agora (v'+UP.ready.ver+')'):h('button',{class:'btn',disabled:UP.busy,onclick:function(){updCheck(true)}},UP.busy?'Verificando…':'Atualizar'),
   h('label',{class:'small',style:'display:flex;gap:6px;align-items:center'},h('input',{type:'checkbox',checked:!c.off,onchange:function(e){var k=upCfg();k.off=!e.target.checked;upSave(k)}}),'Verificar automaticamente')));
+ var le=null;try{le=JSON.parse(lsGet('fp_lasterr')||'null')}catch(e){}
+ if(le)card.append(h('p',{class:'small mut',style:'margin:8px 0 0;word-break:break-word'},h('b',null,'Último erro: '),le.m,h('br'),le.s,h('br'),h('button',{class:'btn sm ghost',onclick:function(){lsSet('fp_lasterr','');redrawSync()}},'Limpar')));
  if(UP.msg)card.append(h('p',{class:'small mut',style:'margin:8px 0 0'},UP.msg));return card}
 window.__upd={UP:UP,UPDB:UPDB,updApply:updApply,updCheck:updCheck};
+
+/* diagnóstico: guarda o último erro com o trecho da pilha, para aparecer em Mais > Atualizações */
+function errLog(msg,stack){try{var st=String(stack||'').split('\n').slice(0,6).map(function(l){return l.replace(/^\s+at\s+/,'').replace(/\(?(file|https?):[^)\s]*\/([^\/)\s]+)/,'($2')}).join(' < ');lsSet('fp_lasterr',JSON.stringify({m:String(msg).slice(0,160),s:st.slice(0,500),t:Date.now(),b:FP_BUILD}))}catch(e){}}
+window.addEventListener('error',function(e){errLog(e.message,e.error&&e.error.stack)});
+window.addEventListener('unhandledrejection',function(e){var r=e.reason;errLog(r&&r.message||r,r&&r.stack)});
 /* v1.9.3 navegação: histórico interno (voltar não sai do app), transição estilo iOS e arrasto pela borda */
 var NAVS={snaps:[],cur:0,skip:false,dir:null};
 function nsnap(){return{tab:V.tab,fl:!!V.inFlow,sub:subOf()}}
