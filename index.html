@@ -759,6 +759,23 @@ details.tp>summary{cursor:pointer;font-weight:600;list-style:none}details.tp>.ca
  .dash .lrow:nth-child(n+4){display:flex!important}
  .updbar{bottom:84px}
 }
+/* v1.9.3 transições estilo iOS, voltar e visual do Painel */
+@keyframes pgfwd{from{transform:translateX(36px);opacity:0}to{transform:none;opacity:1}}
+@keyframes pgback{from{transform:translateX(-28px);opacity:0}to{transform:none;opacity:1}}
+@keyframes pgfade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.pg-fwd{animation:pgfwd .38s cubic-bezier(.32,.72,0,1) both}.pg-back{animation:pgback .38s cubic-bezier(.32,.72,0,1) both}.pg-fade{animation:pgfade .26s ease-out both}
+@media(prefers-reduced-motion:reduce){.pg-fwd,.pg-back,.pg-fade{animation:none}}
+.backbtn{display:none;border:0;background:var(--fill3,rgba(0,0,0,.06));color:var(--ink);width:36px;height:36px;border-radius:50%;font-size:26px;line-height:1;cursor:pointer;margin-right:6px;flex:0 0 auto;padding:0 0 3px}
+@media(max-width:900px){.backbtn{display:inline-flex;align-items:center;justify-content:center}}
+.dash .hero{display:grid!important;grid-template-columns:auto 1fr auto!important;column-gap:16px;align-items:center;background:linear-gradient(135deg,#1b1d24,#363946);color:#fff}
+.dash .hero.okc{background:linear-gradient(135deg,#136f4d,#1c8a62)}
+.dash .hero h2{grid-column:2!important;grid-row:1!important;margin:0!important;color:inherit;font-size:19px}
+.dash .hero .dnum{grid-column:1;grid-row:1;font-size:40px;font-weight:700;line-height:1;display:flex;align-items:center}
+.dash .hero .btn{grid-column:3!important;grid-row:1!important;background:#fff;color:#111216}
+.dash .hero .btn[disabled]{opacity:.65}
+.dash .card{border-radius:22px}
+.dash .lvc .lvn span{opacity:.7}
+@media(max-width:700px){.top p{display:none}}
 
 </style>
 </head>
@@ -793,7 +810,7 @@ ts-fsrs/dist/index.mjs:
 </script>
 <script>
 (function(){'use strict';
-var FP_VER='1.9.2',FP_BUILD=1902;
+var FP_VER='1.9.3',FP_BUILD=1903;
 var L=window.FSRSLIB,Rating=L.Rating,State=L.State;
 var PLP=false,FADE=14,GATE=0.8,LEARN_AHEAD=20*60000,IDLE=30000,CHUNK=250;
 var DATA,S,EVC=[[]],evSeq=0,dirty={},F;
@@ -1110,13 +1127,13 @@ var dl=function(k){return k.slice(8)+'/'+k.slice(5,7)};
 /* ---------- navegação e casca ---------- */
 var V={tab:'pnl',flow:null,inFlow:false,repOnlyReal:false,bib:'w',revf:null};
 var NAV=[['pnl','Painel','home'],['hoje','Mapa','map'],['rev','Revisões','cards'],['kan','Kanji','pen'],['tre','Treino','bolt'],['esc','Escuta','vol'],['bib','Biblioteca','lib'],['rel','Relatório','chart'],['cfg','Ajustes','cog']];
-var TABBAR=['pnl','hoje','rev','tre'];
+var TABBAR=['pnl','rev','tre','esc'];
 var MODN={pnl:'painel',hoje:'home',rev:'revisoes',kan:'kanji',tre:'treino',esc:'passiva',bib:'biblioteca',rel:'relatorio',cfg:'ajustes'};
 function go(t){Aud.stop();V.tab=t;V.inFlow=false;closeDrawer();Track.set(MODN[t]);render()}
 function paint(){var s=$('status');if(!s)return;var m=Store.mode;s.textContent=Store.err?'erro ao salvar ('+Store.err+')':m==='db'?'salvo na sua conta':m==='local'?'salvo neste navegador':'sem salvamento (memória)';s.className='chip '+(Store.err?'bad':m==='mem'?'warn':'ok')}
-function pageTop(title,sub){var t=$('top');t.replaceChildren.apply(t,[h('div',null,h('h1',null,title),sub?h('p',null,sub):null),h('span',{class:'sp'}),['hoje','rev','bib','tre'].indexOf(V.tab)>=0?h('button',{class:'eyebtn','aria-pressed':!!V.eye,'aria-label':V.eye?'Esconder furigana':'Mostrar furigana',title:V.eye?'Esconder furigana':'Mostrar furigana',onclick:function(){V.eye=!V.eye;redraw()}},ic(V.eye?'eye':'eyeoff',20),h('span',null,'furigana')):null,S.settings.simDays>0?h('span',{class:'chip warn',title:'Relógio simulado: os eventos ficam marcados como simulados'},'teste: +'+S.settings.simDays+' d'):null,h('span',{id:'status',class:'chip'})].filter(Boolean))}
+function pageTop(title,sub){var t=$('top');t.replaceChildren.apply(t,[V.inFlow&&NAVS.cur>1?h('button',{class:'backbtn',type:'button','aria-label':'Voltar',onclick:function(){history.back()}},'\u2039'):null,h('div',null,h('h1',null,title),sub?h('p',null,sub):null),h('span',{class:'sp'}),h('button',{class:'eyebtn','aria-pressed':!!V.eye,'aria-label':V.eye?'Esconder furigana':'Mostrar furigana',title:V.eye?'Esconder furigana':'Mostrar furigana',onclick:function(){V.eye=!V.eye;redraw()}},ic(V.eye?'eye':'eyeoff',20),h('span',null,'furigana')),S.settings.simDays>0?h('span',{class:'chip warn',title:'Relógio simulado: os eventos ficam marcados como simulados'},'teste: +'+S.settings.simDays+' d'):null,h('span',{id:'status',class:'chip'})].filter(Boolean))}
 function curTab(k){return k==='hoje'?(V.tab==='hoje'||V.inFlow):V.tab===k&&!V.inFlow}
-function moreSheet(){var ov=h('div',{class:'ov mid',onclick:function(e){if(e.target===ov)ov.remove()}}),pop=h('div',{class:'pop sm'},h('b',{style:'font-size:17px'},'Mais'),h('div',{class:'morelist'},NAV.filter(function(t){return TABBAR.indexOf(t[0])<0}).map(function(t){return h('button',{onclick:function(){ov.remove();go(t[0])}},ic(t[2],22),h('span',null,t[1]))})));ov.append(pop);document.body.append(ov)}
+function moreSheet(){var ov=h('div',{class:'ov mid',onclick:function(e){if(e.target===ov)ov.remove()}}),pop=h('div',{class:'pop sm'},h('b',{style:'font-size:17px'},'Mais'),h('div',{class:'morelist'},NAV.filter(function(t){return TABBAR.indexOf(t[0])<0&&t[0]!=='hoje'}).map(function(t){return h('button',{onclick:function(){ov.remove();go(t[0])}},ic(t[2],22),h('span',null,t[1]))})));ov.append(pop);document.body.append(ov)}
 function curTheme(){var t=(S.settings&&S.settings.theme)||'auto';if(t==='auto')return window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';return t}
 function applyTheme(){document.documentElement.setAttribute('data-theme',curTheme())}
 function setTheme(t){S.settings.theme=t;applyTheme();Store.flush();redraw();buildNav()}
@@ -1125,7 +1142,7 @@ function buildNav(){applyTheme();var rl=document.querySelector('.rail'),tb0=docu
 var due=queue(now()).length;[$('nav'),$('tabbar')].forEach(function(box){box.replaceChildren();var tb=box.id==='tabbar';
  NAV.filter(function(t){return!tb||TABBAR.indexOf(t[0])>=0}).forEach(function(t){box.append(h('button',{'aria-current':curTab(t[0]),onclick:function(){go(t[0])}},ic(t[2],tb?22:20),h('span',{class:'lb'},t[1]),t[0]==='rev'&&due?h('span',{class:'badge'},due):null))});
  if(tb){var inMore=TABBAR.indexOf(V.tab)<0&&!V.inFlow;box.append(h('button',{'aria-current':inMore,onclick:moreSheet},ic('cog',22),h('span',{class:'lb'},'Mais')))}})}
-function render(){hideKb();buildNav();window.scrollTo(0,0);var t=titleFor();pageTop(t[0],t[1]);redraw();paint()}
+function render(){hideKb();navNote();buildNav();window.scrollTo(0,0);var t=titleFor();pageTop(t[0],t[1]);redraw();paint();navAnimate()}
 function titleFor(){if(V.inFlow&&V.flow){var l=LES[V.flow.lesson];return['Lição '+l.id+' · '+l.title,V.flow.type==='A'?'Bloco A · aprender':'Bloco B · praticar e revisar']}
  var d=new Date(now());return({pnl:['Painel','Seu dia em um olhar'],esc:['Escuta passiva','Seus áudios em playlists, do N5 ao N1'],hoje:['Mapa do aprendizado',(function(s){return s.charAt(0).toUpperCase()+s.slice(1)})(d.toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'}))],rev:['Revisões','Cards agendados pelo FSRS'],kan:['Kanji','Estude, reconheça, leia e escreva'],tre:['Treino livre','Pratique as lições que quiser'],bib:['Biblioteca','Tudo o que você já viu, explicado'],rel:['Relatório','Dados reais de aprendizado'],cfg:['Ajustes','Configurações e painel de teste']})[V.tab]}
 var FITSEL='.fl,.wchars,.bub .jp,.tile.gram .jp,.tile.gram b,.tile.gram small,.struct';
@@ -1229,7 +1246,7 @@ function startA(id){var st=lstat(id);if(st.status==='new'||st.status==='redo')st
 function fprog(i,n){return h('div',{class:'fprog',role:'progressbar','aria-valuenow':i+1,'aria-valuemax':n},h('i',{style:'width:'+Math.round((i+1)/n*100)+'%'}))}
 function viewA(m0){var f=V.flow,l=LES[f.lesson],as=asteps(l),m=flowFrame(m0,stepper('Bloco A',as,phaseIdx(f.phase,as)));
  ({intro:introA,gram:gramA,steps:stepsA,kanji:kanjiA,unaided:unaidedA,selfcheck:checkA,listen:listenA,fail:listenA})[f.phase](m,f,l);
- m.append(h('div',{style:'margin-top:18px'},h('button',{class:'btn sm ghost',onclick:function(){go('hoje')}},'Pausar e voltar ao painel')))}
+ m.append(h('div',{style:'margin-top:18px'},h('button',{class:'btn sm ghost',onclick:function(){go('pnl')}},'Pausar e voltar ao painel')))}
 function introA(m,f,l){var kj=DATA.kanji.filter(function(k){return k.lesson===l.id}),gs=DATA.grammar.filter(function(g){return g.lesson===l.id}),nw=DATA.words.filter(function(w){return w.lesson===l.id});
  var c=h('div',{class:'card'},h('h2',null,l.title),h('p',{class:'sub'},l.subtitle));
  c.append(h('h3',null,'O que você vai conseguir fazer'),bullets(l.goals));
@@ -1293,7 +1310,7 @@ function startB(id){release(id);var st=lstat(id);st.status='B';st.aDone=true;st.
 function nextB(){Aud.stop();if(V.free&&V.free.on&&V.tab==='tre'){hideKb();V.free.on=false;V.free.ex=null;redraw();return}var f=V.flow;f.step++;f.mod='B:'+BSTEPS[f.step][0];Track.set(f.mod,f.lesson);redraw();window.scrollTo(0,0)}
 function viewB(m0){var f=V.flow,l=LES[f.lesson],m=flowFrame(m0,stepper('Bloco B',BSTEPS,f.step));var k=BSTEPS[f.step][0];
  ({shadow:shadowB,read:readB,cards:function(m){cardsView(m,f,nextB)},quick:quickB,dict:dictB,comp:compB,result:resultB})[k](m,f,l);
- if(k!=='result')m.append(h('div',{style:'margin-top:18px'},h('button',{class:'btn sm ghost',onclick:function(){go('hoje')}},'Pausar e voltar ao painel')))}
+ if(k!=='result')m.append(h('div',{style:'margin-top:18px'},h('button',{class:'btn sm ghost',onclick:function(){go('pnl')}},'Pausar e voltar ao painel')))}
 function shadowB(m,f,l){var c=h('div',{class:'card'},h('h2',null,'Shadowing'),h('p',{class:'sub'},'Ouça e repita junto, tentando sincronizar com o áudio, sem olhar a tradução. Sem IA e sem nota: a avaliação é sua.'));
  if(!Aud.ok)c.append(h('div',{class:'msg warn'},'Áudio indisponível neste dispositivo. O shadowing não registra escuta.'));
  var full=l.sentences.map(function(s){return s.kana}).join(' ');
@@ -1384,7 +1401,7 @@ function resultB(m,f,l){var c=h('div',{class:'card'}),st=lstat(l.id),rv=todaysRe
  var tb=h('table',null,h('thead',null,h('tr',null,h('th',null,'Medida'),h('th',{class:'n'},'Resultado'))));var tbody=h('tbody');comp.forEach(function(x){tbody.append(h('tr',null,h('td',null,x[0]),h('td',{class:'n'},x[1]==null?'— (fora da média)':pct(x[1]))))});tb.append(tbody);
  c.append(h('div',{class:'scroll'},tb),h('p',{class:'small mut'},'Shadowing não entra na média (não é mensurável); rodadas e tempo ficam no relatório.'));
  c.append(pass?h('p',null,'Próxima lição: amanhã (1 lição por dia). No painel de teste dá para avançar o relógio.'):h('p',null,'A média ficou abaixo de 80%. Refaça a lição para liberar a próxima.'));
- c.append(h('div',{class:'row'},h('button',{class:'btn',onclick:function(){Track.end();V.flow=null;go('hoje')}},'Voltar para Hoje'),h('button',{class:'btn sec',onclick:function(){V.flow=null;go('rel')}},'Ver relatório')));m.append(c)}
+ c.append(h('div',{class:'row'},h('button',{class:'btn',onclick:function(){Track.end();V.flow=null;go('pnl')}},'Voltar ao painel'),h('button',{class:'btn sec',onclick:function(){V.flow=null;go('rel')}},'Ver relatório')));m.append(c)}
 function lev(a,b){var m=a.length,n=b.length,d=[];for(var i=0;i<=m;i++){d[i]=[i]}for(var j=1;j<=n;j++)d[0][j]=j;for(i=1;i<=m;i++)for(j=1;j<=n;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[m][n]}
 function norm(s){return s.normalize('NFKC').replace(/[\s。、？！?!.,，．「」・~〜]/g,'')}
 V.sc=V.sc||{kan:null,tre:null,rel:null};
@@ -1707,17 +1724,17 @@ function viewPainel(m){var R=rules(),q=queue(now()),ds=dayStats(),t=today(),n=no
  var sw=DATA.words.filter(function(w){return S.items[w.id]}).length,sk=DATA.kanji.filter(function(k){return S.items[k.id]}).length,sg=DATA.grammar.filter(function(g){return S.items[g.id]}).length,tw=DATA.words.length,tk=DATA.kanji.length,tg=DATA.grammar.length,lvl=(sw+sk+sg)/Math.max(1,tw+tk+tg),X=xpInfo();
  var td=ds[t]||{min:0,pas:0,act:0},tot={pas:0,act:0,min:0};Object.keys(ds).forEach(function(k){tot.pas+=ds[k].pas;tot.act+=ds[k].act;tot.min+=ds[k].min});
  var pasN=allEv().filter(function(e){return e.type==='passive_pass'}).length;
- var rv=h('div',{class:'card dcta '+(q.length?'':'okc')},h('small',null,'Primeiro, a revisão'),h('h2',null,q.length?q.length+' card'+(q.length>1?'s':'')+' para revisar':'Revisões em dia'),h('p',{class:'small'},q.length?'Toda sessão começa por aqui.':'Nada vence agora.'),h('button',{class:'btn',disabled:!q.length,onclick:function(){go('rev')}},'Revisar agora'));
+ var rv=h('div',{class:'card dcta hero '+(q.length?'':'okc')},h('div',{class:'dnum'},q.length?String(q.length):ic('check',22)),h('h2',null,q.length?(q.length>1?'revisões':'revisão'):'Revisões em dia'),h('button',{class:'btn',disabled:!q.length,onclick:function(){go('rev')}},q.length?'Revisar':'Em dia'));
  var ls=h('div',{class:'card dcta'});
- if(R.done)ls.append(h('small',null,'Lição'),h('h2',null,'Protótipo completo'),h('p',{class:'small'},'Todas as lições foram aprovadas.'));
- else{var l=R.lesson,st=R.st;ls.append(h('small',null,'Lição de hoje · '+l.id),h('h2',{class:'jp'},l.title),h('p',{class:'small'},R.lock||l.subtitle));
+ if(R.done)ls.append(h('h2',null,'Tudo concluído'));
+ else{var l=R.lesson,st=R.st;ls.append(h('small',null,l.id),h('h2',{class:'jp'},l.title),h('p',{class:'small'},R.lock||l.subtitle));
   var go1=V.flow&&V.flow.lesson===l.id?h('button',{class:'btn',onclick:function(){V.inFlow=true;render()}},'Continuar aula'):R.lock?h('button',{class:'btn',disabled:true},'Bloqueada'):st.status==='B'?h('button',{class:'btn',onclick:function(){startB(l.id)}},'Ir para o Bloco B'):h('button',{class:'btn',onclick:function(){startA(l.id)}},st.status==='redo'?'Refazer lição':st.status==='A'?'Continuar Bloco A':'Começar Bloco A');ls.append(go1)}
  var LI=lvInfo(),LV=LI.lv,tgt=LI.tgt,dn=LI.dn,left=LI.left,
-  lv=h('div',{class:'card lvc'},h('small',null,'Nível atual'),h('div',{class:'lvn'},h('b',null,LV),h('span',null,dn+' de '+tgt+' lições')),h('div',{class:'lvbar'},h('i',{style:'width:'+Math.round(dn/tgt*100)+'%'})),h('p',{class:'small mut'},left?'Faltam '+left+' lições para completar o '+LV:'Nível '+LV+' completo'),h('div',{class:'lvs'},ic('flame',18),h('b',null,streak()+' dia'+(streak()===1?'':'s')),h('small',null,'de ofensiva')));
+  lv=h('div',{class:'card lvc'},h('div',{class:'lvn'},h('b',null,LV),h('span',null,dn+'/'+tgt)),h('div',{class:'lvbar'},h('i',{style:'width:'+Math.round(dn/tgt*100)+'%'})),h('div',{class:'lvs'},ic('flame',18),h('b',null,streak()+' dia'+(streak()===1?'':'s'))));
  var days=[],keys=[],vmin=[],vacc=[];for(var i=13;i>=0;i--){var d=new Date(n.getTime()-i*864e5),k=dayKey(d),x=ds[k];days.push(k);keys.push(pad(d.getDate()));vmin.push(x?+x.min.toFixed(1):0);vacc.push(x&&x.rv?Math.round(x.ok/x.rv*100):null)}
  var st=function(icn,v,l,sub){return h('div',{class:'card dstat'},h('i',null,ic(icn,20)),h('b',null,v),h('span',null,l),sub?h('small',null,sub):null)};
  m.append(h('div',{class:'dash'},h('div',{class:'dtop3'},rv,ls,lv),
-  h('div',{class:'drings'+(kataN()?' d5':'')},rlink(ring(lvl,'Nível N5','do conteúdo disponível','var(--ink)'),function(){go('hoje')},'Abrir o mapa'),rlink(ring(sw/Math.max(1,tw),'Palavras',sw+' de '+tw,'#e98f96'),function(){V.bib='w';go('bib')},'Abrir palavras na biblioteca'),rlink(ring(sk/Math.max(1,tk),'Kanji',sk+' de '+tk,'#8d7df0'),function(){V.bib='k';go('bib')},'Abrir kanji na biblioteca'),rlink(ring(sg/Math.max(1,tg),'Estruturas',sg+' de '+tg,'#e5c53a'),function(){V.bib='g';go('bib')},'Abrir estruturas na biblioteca'),kataN()?rlink(ring(kataStats().pct,'Katakana',kataStats().dom+' de '+kataN()+' dominadas','#4fc796'),function(){V.free.ex='kata';go('tre')},'Treinar katakana'):null),
+  h('div',{class:'drings'+(kataN()?' d5':'')},rlink(ring(lvl,'Nível N5','','var(--ink)'),function(){go('hoje')},'Abrir o mapa'),rlink(ring(sw/Math.max(1,tw),'Palavras',sw+' de '+tw,'#e98f96'),function(){V.bib='w';go('bib')},'Abrir palavras na biblioteca'),rlink(ring(sk/Math.max(1,tk),'Kanji',sk+' de '+tk,'#8d7df0'),function(){V.bib='k';go('bib')},'Abrir kanji na biblioteca'),rlink(ring(sg/Math.max(1,tg),'Estruturas',sg+' de '+tg,'#e5c53a'),function(){V.bib='g';go('bib')},'Abrir estruturas na biblioteca'),kataN()?rlink(ring(kataStats().pct,'Katakana',kataStats().dom+' de '+kataN()+' dominadas','#4fc796'),function(){V.free.ex='kata';go('tre')},'Treinar katakana'):null),
   h('div',{class:'dmid'},calCard(ds),h('div',{class:'dcharts'},dBar('Estudo por dia','minutos ativos, últimos 14 dias',keys,vmin,function(v){return v.toFixed(1)+' min'},'min','var(--ink)'),dBar('Acertos nas revisões','% de respostas Bom ou Fácil',keys,vacc,function(v){return v+'%'},'%','#8d7df0'))),
   h('div',{class:'dmid2'},lessonBars(),h('div',{class:'dstats'},st('clock',fmtMs(td.min*60000),'Estudo hoje','tempo ativo real'),st('flame',streak()+' d','Ofensiva','dias seguidos'),st('vol',fmtMs(tot.act*60000),'Escuta ativa','total'),st('spark',fmtMs(tot.pas*60000),'Escuta passiva',pasN+' áudio(s) ouvido(s)')))))}
 
@@ -1890,7 +1907,7 @@ function fkey(n){return String(n||'').trim().toLowerCase()}
 V.imp=V.imp||{res:null,msg:'',keys:null};
 async function saveFile(name,data){var dl=null;try{dl=window.claude&&window.claude.use?await window.claude.use('downloads'):null}catch(e){}if(dl)return dl.save({filename:name,data:data});
  var blob=data instanceof Blob?data:new Blob([data]),CP=window.Capacitor;
- if(CP&&CP.registerPlugin&&CP.isNativePlatform&&CP.isNativePlatform()){var FS=CP.registerPlugin('Filesystem'),SH=CP.registerPlugin('Share'),u=new Uint8Array(await blob.arrayBuffer()),s='';for(var i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));var r=await FS.writeFile({path:name,data:btoa(s),directory:'CACHE'});await SH.share({title:name,url:r.uri,dialogTitle:name});return}
+ if(CP&&CP.registerPlugin&&CP.isNativePlatform&&CP.isNativePlatform()){var FS=CP.registerPlugin('Filesystem'),SH=CP.registerPlugin('Share'),u=new Uint8Array(await blob.arrayBuffer()),s='';for(var i=0;i<u.length;i+=0x800)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x800));var r=await FS.writeFile({path:name,data:btoa(s),directory:'CACHE'});await SH.share({title:name,url:r.uri,dialogTitle:name});return}
  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.style.display='none';document.body.append(a);a.click();setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1500)}
 function importCard(){var c=h('div',{class:'card'},h('h2',null,'Importar'),h('p',{class:'sub'},'Envie um .xlsx ou um .zip com a planilha e os áudios juntos. O app valida tudo antes e mostra cada erro com aba e linha.')),I=V.imp,box=h('div');
  var dl=async function(name,b64,okmsg){try{await saveFile(name,new Blob([b64u8(b64)]));I.msg=okmsg}catch(e){I.msg=e&&e.code==='declined'?'Download cancelado.':'Download direto indisponível aqui.'}redraw()};
@@ -2060,7 +2077,7 @@ async function syPoll(){var f=SY.flow,c=SY.cfg,E=syEP();while(f&&!f.stop&&Date.n
  if(SY.flow===f){SY.flow=null;SY.err='O código expirou. Tente de novo.';redraw()}}
 async function syToken(){if(SY.tok&&SY.tok.exp>Date.now()+60000)return SY.tok.at;var c=SY.cfg;if(!c.rt)throw Error('Não conectado.');var r=await nfetch(syEP().tok,{method:'POST',headers:FORMH,body:form({client_id:c.cid,client_secret:c.secret,refresh_token:c.rt,grant_type:'refresh_token'})}),j=await r.json();if(!r.ok){if(j.error==='invalid_grant'){c.rt=null;sySave()}throw Error(j.error_description||j.error||('HTTP '+r.status))}SY.tok={at:j.access_token,exp:Date.now()+(j.expires_in||3600)*1000};return SY.tok.at}
 /* --- Drive (appDataFolder) --- */
-function b64(u8){var s='',i=0;for(;i<u8.length;i+=0x8000)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x8000));return btoa(s)}
+function b64(u8){var s='',i=0;for(;i<u8.length;i+=0x800)s+=String.fromCharCode.apply(null,u8.subarray(i,i+0x800));return btoa(s)}
 function unb64(t){var s=atob(t),u=new Uint8Array(s.length);for(var i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
 async function gz(str){if(typeof CompressionStream==='undefined')return str;var s=new Blob([str]).stream().pipeThrough(new CompressionStream('gzip'));return'FPGZ1:'+b64(new Uint8Array(await new Response(s).arrayBuffer()))}
 async function ungz(t){if(t.indexOf('FPGZ1:')!==0)return t;var s=new Blob([unb64(t.slice(6))]).stream().pipeThrough(new DecompressionStream('gzip'));return await new Response(s).text()}
@@ -2109,10 +2126,11 @@ function syncBoot(){syLoad();if(!SY.cfg.dev){}if(SY.cfg.rt&&SY.cfg.auto!==false)
 function redrawSync(){if(V.tab==='cfg')redraw()}
 function syncCard(){var c=SY.cfg,card=h('div',{class:'card sync'},h('h2',null,'Sincronização'),h('p',{class:'sub'},'Seu progresso vai para o arquivo FluentPlus-sync.json no seu Google Drive; o app só enxerga esse arquivo. Os áudios importados também sincronizam entre os aparelhos (pode levar alguns minutos na primeira vez).'));
  if(c.rt){card.append(h('div',{class:'row'},h('span',{class:'chip ok'},'Conectado'),h('span',{class:'small mut'},SY.msg||(c.last?'Último sync às '+new Date(c.last).toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+'.':'Ainda não sincronizado.'))),
-  h('div',{class:'row',style:'margin-top:12px;flex-wrap:wrap'},h('button',{class:'btn',disabled:SY.busy,onclick:function(){syncNow('manual')}},SY.busy?'Sincronizando…':'Sincronizar agora'),h('label',{class:'small',style:'display:flex;gap:6px;align-items:center'},h('input',{type:'checkbox',checked:c.auto!==false,onchange:function(e){c.auto=e.target.checked;sySave()}}),'Sincronizar automaticamente'),h('button',{class:'btn sm ghost',onclick:function(){c.rt=null;SY.tok=null;sySave();SY.msg='';redraw()}},'Desconectar')))}
+  h('div',{class:'row',style:'margin-top:12px;flex-wrap:wrap'},h('button',{class:'btn',disabled:SY.busy,onclick:function(){syncNow('manual')}},SY.busy?'Sincronizando…':'Sincronizar agora'),h('label',{class:'small',style:'display:flex;gap:6px;align-items:center'},h('input',{type:'checkbox',checked:c.auto!==false,onchange:function(e){c.auto=e.target.checked;sySave()}}),'Sincronizar automaticamente'),h('button',{class:'btn sm ghost',onclick:async function(){var code=btoa(unescape(encodeURIComponent(JSON.stringify({i:c.cid,s:c.secret}))));try{await navigator.clipboard.writeText(code);SY.msg='Código copiado. Cole no outro aparelho.'}catch(e){SY.msg='Não consegui copiar.'}redraw()}},'Copiar código de configuração'),h('button',{class:'btn sm ghost',onclick:function(){c.rt=null;SY.tok=null;sySave();SY.msg='';redraw()}},'Desconectar')))}
  else if(SY.flow){card.append(h('p',{class:'small'},'1. Abra o link abaixo e entre com a sua conta Google.'),h('p',null,h('a',{href:SY.flow.url,target:'_blank',rel:'noopener',onclick:function(e){if(window.fpNative&&window.fpNative.open){e.preventDefault();window.fpNative.open(SY.flow.url)}}},SY.flow.url)),h('p',{class:'small'},'2. Digite este código:'),h('div',{class:'sycode'},SY.flow.code),h('p',{class:'small mut'},'Esperando a autorização…'),h('button',{class:'btn sm ghost',onclick:function(){SY.flow.stop=true;SY.flow=null;redraw()}},'Cancelar'))}
  else{var cid=h('input',{class:'inp',placeholder:'Client ID',value:c.cid||'','aria-label':'Client ID'}),cs=h('input',{class:'inp',placeholder:'Client secret',type:'password',value:c.secret||'','aria-label':'Client secret'});
-  card.append(h('div',{class:'syform'},cid,cs),h('div',{class:'row',style:'margin-top:12px'},h('button',{class:'btn',onclick:async function(){c.cid=cid.value.trim();c.secret=cs.value.trim();sySave();SY.err='';try{await syStart()}catch(e){SY.err=e.message}redraw()}},'Entrar com Google')),h('p',{class:'small mut',style:'margin:8px 0 0'},'Crie as credenciais uma vez (guia no README) e use as mesmas em todos os aparelhos.'))}
+  var cc=h('input',{class:'inp',placeholder:'Ou cole o código de configuração','aria-label':'Código de configuração',onchange:function(e){try{var o=JSON.parse(decodeURIComponent(escape(atob(e.target.value.trim()))));cid.value=o.i||'';cs.value=o.s||'';e.target.value=''}catch(x){SY.err='Código de configuração inválido.';redraw()}}});
+  card.append(h('div',{class:'syform'},cc,cid,cs),h('div',{class:'row',style:'margin-top:12px'},h('button',{class:'btn',onclick:async function(){c.cid=cid.value.trim();c.secret=cs.value.trim();sySave();SY.err='';try{await syStart()}catch(e){SY.err=e.message}redraw()}},'Entrar com Google')),h('p',{class:'small mut',style:'margin:8px 0 0'},'Crie as credenciais uma vez (guia no README) e use as mesmas em todos os aparelhos.'))}
  if(c.rt&&SY.amsg)card.append(h('p',{class:'small mut',style:'margin:8px 0 0'},SY.amsg));if(SY.err)card.append(h('p',{class:'small',style:'color:var(--bad,#c0392b);margin:8px 0 0'},SY.err));return card}
 /* --- áudios: um arquivo de texto por áudio (tipo + base64) na mesma conta do Drive --- */
 var AUDP='fpa~';
@@ -2190,6 +2208,35 @@ function updCard(){var c=upCfg(),card=h('div',{class:'card sync'},h('h2',null,'A
   h('label',{class:'small',style:'display:flex;gap:6px;align-items:center'},h('input',{type:'checkbox',checked:!c.off,onchange:function(e){var k=upCfg();k.off=!e.target.checked;upSave(k)}}),'Verificar automaticamente')));
  if(UP.msg)card.append(h('p',{class:'small mut',style:'margin:8px 0 0'},UP.msg));return card}
 window.__upd={UP:UP,UPDB:UPDB,updApply:updApply,updCheck:updCheck};
+/* v1.9.3 navegação: histórico interno (voltar não sai do app), transição estilo iOS e arrasto pela borda */
+var NAVS={snaps:[],cur:0,skip:false,dir:null};
+function nsnap(){return{tab:V.tab,fl:!!V.inFlow}}
+function nkey(s){return s.tab+'|'+(s.fl?1:0)}
+function navNote(){
+ if(NAVS.skip){NAVS.skip=false;return}
+ var s=nsnap();
+ if(!NAVS.snaps.length){NAVS.snaps=[null,s];NAVS.cur=1;try{history.replaceState({i:0},'');history.pushState({i:1},'')}catch(e){}NAVS.dir='fade';return}
+ var top=NAVS.snaps[NAVS.cur];if(top&&nkey(top)===nkey(s))return;
+ NAVS.snaps.length=NAVS.cur+1;NAVS.snaps.push(s);NAVS.cur++;try{history.pushState({i:NAVS.cur},'')}catch(e){}
+ NAVS.dir=s.fl&&top&&!top.fl?'fwd':'fade'}
+function nrestore(s,d){Aud.stop();V.tab=s.tab;V.inFlow=s.fl&&!!V.flow;NAVS.skip=true;NAVS.dir=d;closeDrawer();Track.set(MODN[V.tab]);render()}
+window.addEventListener('popstate',function(e){
+ if(!NAVS.snaps.length)return;
+ var ov=document.querySelector('.ov');if(ov){ov.remove();try{history.pushState({i:NAVS.cur},'')}catch(x){}return}
+ var i=e.state&&typeof e.state.i==='number'?e.state.i:0;
+ if(i<=0){try{history.pushState({i:1},'')}catch(x){}NAVS.cur=1;return}
+ var d=i<NAVS.cur?'back':'fwd';NAVS.cur=i;var s=NAVS.snaps[i];if(s)nrestore(s,d)});
+function syncEye(){var b=document.querySelector('.eyebtn');if(!b)return;var on=V.tab!=='bib'&&!!document.querySelector('#main .jp-t');b.style.display=on?'':'none'}
+function navAnimate(){syncEye();var d=NAVS.dir;NAVS.dir=null;var m=$('main'),t=$('top');if(!d||!m)return;var c=d==='back'?'pg-back':d==='fwd'?'pg-fwd':'pg-fade',all=['pg-back','pg-fwd','pg-fade'];
+ [m,t].forEach(function(n){all.forEach(function(k){n.classList.remove(k)});void n.offsetWidth;n.classList.add(c)});
+ setTimeout(function(){[m,t].forEach(function(n){all.forEach(function(k){n.classList.remove(k)})})},460)}
+try{new MutationObserver(function(){syncEye()}).observe($('main'),{childList:true})}catch(e){}
+(function(){var sx=0,sy=0,act=false,dx=0,W=0,c=null;
+ document.addEventListener('touchstart',function(e){var t=e.touches[0];if(t&&t.clientX<26&&NAVS.cur>1&&e.touches.length===1){act=true;sx=t.clientX;sy=t.clientY;dx=0;W=window.innerWidth;c=document.querySelector('.content')}else act=false},{passive:true});
+ document.addEventListener('touchmove',function(e){if(!act||!c)return;var t=e.touches[0];dx=t.clientX-sx;if(Math.abs(t.clientY-sy)>Math.abs(dx)*1.4&&dx<24){act=false;return}if(dx>0){c.style.transition='none';c.style.transform='translateX('+dx+'px)';c.style.opacity=String(1-Math.min(.4,dx/W*.6))}},{passive:true});
+ document.addEventListener('touchend',function(){if(!act||!c)return;act=false;var el=c;
+  if(dx>W*.3){el.style.transition='transform .2s ease-out,opacity .2s';el.style.transform='translateX('+W+'px)';el.style.opacity='0';setTimeout(function(){el.style.transition='none';el.style.transform='';el.style.opacity='';history.back()},190)}
+  else{el.style.transition='transform .22s ease-out,opacity .22s';el.style.transform='';el.style.opacity='';setTimeout(function(){el.style.transition=''},240)}},{passive:true})})();
 
 /* ---------- Biblioteca ---------- */
 function viewBib(m0){var tabs=[['w','Palavras'],['k','Kanji'],['g','Gramática'],['p','Partículas e notas']];
