@@ -793,7 +793,7 @@ ts-fsrs/dist/index.mjs:
 </script>
 <script>
 (function(){'use strict';
-var FP_VER='1.9.1',FP_BUILD=1901;
+var FP_VER='1.9.2',FP_BUILD=1902;
 var L=window.FSRSLIB,Rating=L.Rating,State=L.State;
 var PLP=false,FADE=14,GATE=0.8,LEARN_AHEAD=20*60000,IDLE=30000,CHUNK=250;
 var DATA,S,EVC=[[]],evSeq=0,dirty={},F;
@@ -851,6 +851,8 @@ document.addEventListener('visibilitychange',function(){if(document.visibilitySt
 window.addEventListener('pagehide',function(){Track.end();Store.flush()});
 
 /* ---------- áudio (TTS) com medição real de escuta ---------- */
+var audWarnT=0;function audWarn(k){if(Date.now()-audWarnT<30000)return;audWarnT=Date.now();var m=k==='no-voice'?'Sem áudio importado para esta frase e sem voz japonesa neste aparelho. Importe o .zip com os áudios em Ajustes > Importar, ou instale uma voz japonesa do sistema.':'Não consegui tocar o áudio desta frase. Confira Ajustes > Áudios.';var d=document.getElementById('audwarn');if(d)d.remove();d=document.createElement('div');d.id='audwarn';d.className='updbar';d.setAttribute('role','alert');d.style.cssText='bottom:auto;top:16px';d.textContent=m;document.body.append(d);setTimeout(function(){d.remove()},9000)}
+async function sniffAudio(b){try{var u=new Uint8Array(await b.slice(0,12).arrayBuffer()),s=String.fromCharCode.apply(null,u);if(s.slice(0,4)==='RIFF'&&s.slice(8,12)==='WAVE')return'audio/wav';if(s.slice(0,3)==='ID3'||(u[0]===255&&(u[1]&224)===224))return'audio/mpeg';if(s.slice(0,4)==='OggS')return'audio/ogg';if(s.slice(4,8)==='ftyp')return'audio/mp4';if(s.slice(0,4)==='fLaC')return'audio/flac'}catch(e){}return null}
 var Aud={get busy(){return!!this.cur||!!this.inSeq||PLP},inSeq:false,ok:false,engine:'none',t:null,pos:0,cur:null,paused:false,
 async init(){try{if(window.claude&&window.claude.use){this.t=await window.claude.use('tts')}}catch(e){this.t=null}
  if(this.t){this.ok=true;this.engine='claude-tts';var me=this;try{this.t.onPosition(function(p){me.pos=p.ms})}catch(e){}}
@@ -858,12 +860,12 @@ async init(){try{if(window.claude&&window.claude.use){this.t=await window.claude
 fin(outcome){var c=this.cur;if(!c)return;this.cur=null;var wall=Date.now()-c.t0;
  var fl=c.eng==='file';ev('listen',{ctx:c.ctx,ref:c.ref,lesson:c.lesson,text_len:c.text.length,rate:c.rate,engine:fl?'file':this.engine,outcome:outcome,wall_ms:wall,heard_ms:fl?Math.round((this.fpos||0)*1000):this.engine==='claude-tts'?(this.pos>0?this.pos:null):null,measure:fl?'audio_position':this.engine==='claude-tts'?(this.pos>0?'tts-position':'wall'):'wall'})},
 stop(){if(this.fel){try{this.fel.pause()}catch(e){}}if(!this.ok)return;this.sq=(this.sq||0)+1;if(this.cur)this.fin('stopped');try{if(this.t)this.t.stop();else speechSynthesis.cancel()}catch(e){}},
-speak(text,o){var me=this;var fk=o.ref&&typeof AF!=='undefined'&&AF[fkey(o.ref)];if(fk)return me.fileSpeak(fk,text,o);return me.tts(text,o)},
-async fileSpeak(key,text,o){var me=this;if(me.cur)me.fin('replaced');if(me.fel){try{me.fel.pause()}catch(e){}}var blob=await ADB.get(key);if(!blob)return me.tts(text,o);
+speak(text,o){var me=this;var fk=o.ref&&typeof AF!=='undefined'&&AF[fkey(o.ref)];if(fk)return me.fileSpeak(fk,text,o);var jv=true;try{jv=!me.t&&'speechSynthesis'in window?speechSynthesis.getVoices().some(function(v){return /^ja/i.test(v.lang)}):true}catch(e){}if(!jv)audWarn('no-voice');return me.tts(text,o).then(function(out){if(out==='error'||out==='unavailable')audWarn('fail');return out})},
+async fileSpeak(key,text,o){var me=this;if(me.cur)me.fin('replaced');if(me.fel){try{me.fel.pause()}catch(e){}}var blob=await ADB.get(key);if(!blob)return me.tts(text,o);var sty=await sniffAudio(blob);if(sty&&sty!==blob.type)blob=new Blob([blob],{type:sty});
  var c={ctx:o.ctx,ref:o.ref||'',lesson:o.lesson||'',text:text,rate:o.rate&&o.rate<=.75?.75:1,t0:Date.now(),eng:'file'};me.cur=c;me.fpos=0;var url=URL.createObjectURL(blob),el=new Audio(url);el.playbackRate=c.rate;me.fel=el;
  return new Promise(function(res){var fin=false,last=0,done=function(out){if(fin)return;fin=true;me.fpos=el.currentTime||me.fpos;if(me.fel===el)me.fel=null;URL.revokeObjectURL(url);if(me.cur===c)me.fin(out);res(out)};
   el.addEventListener('timeupdate',function(){me.fpos=el.currentTime});el.addEventListener('ended',function(){done('completed')});el.addEventListener('pause',function(){if(!el.ended)done('stopped')});el.addEventListener('error',function(){done('error')});
-  el.play().catch(function(){done('error')})})},
+  el.play().catch(function(){done('error')})}).then(function(out){return out==='error'?me.tts(text,o):out})},
 tts(text,o){var me=this;text=String(text).replace(/か[。.]?\s*$/,'か？').replace(/か[。.](?=\s)/g,'か？');if(!me.ok)return Promise.resolve('unavailable');
  if(me.cur)me.fin('replaced');
  var c={ctx:o.ctx,ref:o.ref||'',lesson:o.lesson||'',text:text,rate:o.rate||0.85,t0:Date.now()};me.cur=c;me.pos=0;
@@ -2264,7 +2266,7 @@ async function boot(){
  step('montando a tela');
  if(queue(now()).length)V.tab='rev';Track.set(MODN[V.tab],'');syncBoot();updBooted();ev('session_open',{mode:Store.mode,audio:Aud.engine,version:'1.1',warn:warn});render();setInterval(function(){Track.end();Store.flush()},120000)}
 window.addEventListener('unhandledrejection',function(e){fatal('Erro: '+((e.reason&&e.reason.message)||e.reason))});
-window.__fp={grade:grade,Rating:Rating,Store:Store,get KATA(){return KATA},setTheme:setTheme,release:release,PL:PL,Aud:Aud,ADB:ADB,SC:SC,EXL:EXL,runQuiz:runQuiz,V0:V,refPoints:refPoints,get DATA(){return DATA},get S(){return S},get V(){return V},ev:allEv,build:build,dataset:dataset,queue:function(){return queue(now())},Aud:Aud,FADE:FADE,go:go,startA:startA,startB:startB,openRef:openRef,redraw:redraw};
+window.__fp={get AF(){return AF},grade:grade,Rating:Rating,Store:Store,get KATA(){return KATA},setTheme:setTheme,release:release,PL:PL,Aud:Aud,ADB:ADB,SC:SC,EXL:EXL,runQuiz:runQuiz,V0:V,refPoints:refPoints,get DATA(){return DATA},get S(){return S},get V(){return V},ev:allEv,build:build,dataset:dataset,queue:function(){return queue(now())},Aud:Aud,FADE:FADE,go:go,startA:startA,startB:startB,openRef:openRef,redraw:redraw};
 boot().catch(function(e){fatal('Erro: '+(e&&e.message)+' | '+String(e&&e.stack).slice(0,300))});
 
 function reportFilters(){var box=h('div',{class:'card rf'});
