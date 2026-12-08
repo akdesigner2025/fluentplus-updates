@@ -1281,7 +1281,7 @@ ts-fsrs/dist/index.mjs:
 </script>
 <script>
 (function(){'use strict';
-var FP_VER='1.14.0',FP_BUILD=2205;
+var FP_VER='1.14.1',FP_BUILD=2206;
 var L=window.FSRSLIB,Rating=L.Rating,State=L.State;
 var PLP=false,FADE=14,GATE=0.8,LEARN_AHEAD=20*60000,IDLE=30000,CHUNK=250;
 var DATA,S,EVC=[[]],evSeq=0,dirty={},F;
@@ -2608,7 +2608,7 @@ function mkResp(status,t){t=String(t==null?'':t);return{ok:status>=200&&status<3
 function capHttp(){try{var C=window.Capacitor;if(C&&C.isNativePlatform&&C.isNativePlatform()&&C.Plugins&&C.Plugins.CapacitorHttp&&C.Plugins.CapacitorHttp.request)return C.Plugins.CapacitorHttp}catch(e){}return null}
 async function nfetch(u,o){o=o||{};if(window.fpNative&&window.fpNative.fetch){var r=await window.fpNative.fetch(u,o);if(r&&typeof r.json==='function'&&typeof r.text==='function')return r;return mkResp(r.status,r.text)}
  var H=String(o.method||'GET').toUpperCase()==='GET'?capHttp():null;
- if(H){var q=await H.request({url:u,method:'GET',headers:o.headers||{},responseType:'text'});return mkResp(q.status,typeof q.data==='string'?q.data:JSON.stringify(q.data))}
+ if(H){/* bytes exatos (base64) e decodificação aqui: o modo 'text' do plugin (readStreamAsString) descarta o último fim de linha e quebrava o SHA-256 do pacote web */var q=await H.request({url:u,method:'GET',headers:o.headers||{},responseType:'arraybuffer'}),d=q.data,t;if(typeof d!=='string')t=JSON.stringify(d);else if(q.status>=200&&q.status<300){try{t=new TextDecoder('utf-8').decode(unb64(d))}catch(e){t=d}}else t=d;return mkResp(q.status,t)}
  return fetch(u,o)}
 var enc=encodeURIComponent,form=function(o){return Object.keys(o).map(function(k){return enc(k)+'='+enc(o[k])}).join('&')};
 var FORMH={'Content-Type':'application/x-www-form-urlencoded'};
